@@ -46,7 +46,7 @@ public class ResetInitRightTest {
     public void testDirector1DMemberIsAuthorized(TestContext ctx) {
         params.set("structureId", STRUCTURE_ID);
         user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.popup"));
 
         assertAuthorization(ctx, true);
     }
@@ -56,6 +56,7 @@ public class ResetInitRightTest {
         params.set("structureId", STRUCTURE_ID);
         user.setStructures(Arrays.asList(STRUCTURE_ID));
         user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset"));
 
         assertAuthorization(ctx, true);
     }
@@ -65,6 +66,7 @@ public class ResetInitRightTest {
         params.set("structureId", STRUCTURE_ID);
         user.setStructures(Arrays.asList(STRUCTURE_ID));
         user.setFunctions(function("SUPER_ADMIN"));
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset"));
 
         assertAuthorization(ctx, true);
     }
@@ -74,7 +76,7 @@ public class ResetInitRightTest {
         params.set("structureId", STRUCTURE_ID);
         user.setStructures(Arrays.asList(STRUCTURE_ID));
         user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.popup"));
 
         assertAuthorization(ctx, true);
     }
@@ -84,7 +86,7 @@ public class ResetInitRightTest {
         params.set("structureId", STRUCTURE_ID);
         user.setStructures(Arrays.asList(STRUCTURE_ID));
         user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.settings.2d",
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.settings.2d",
                 "presences.init.popup"));
 
         assertAuthorization(ctx, true);
@@ -139,9 +141,46 @@ public class ResetInitRightTest {
         params.set("structureId", STRUCTURE_ID);
         user.setStructures(Arrays.asList(STRUCTURE_ID));
         user.setFunctions(null);
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.popup"));
 
         assertAuthorization(ctx, true);
+    }
+
+    @Test
+    public void testDirector1DWithoutResetRightIsRefused(TestContext ctx) {
+        params.set("structureId", STRUCTURE_ID);
+        user.setStructures(Arrays.asList(STRUCTURE_ID));
+        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+
+        assertAuthorization(ctx, false);
+    }
+
+    @Test
+    public void testAdmlWithoutResetRightIsRefused(TestContext ctx) {
+        params.set("structureId", STRUCTURE_ID);
+        user.setStructures(Arrays.asList(STRUCTURE_ID));
+        user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
+        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+
+        assertAuthorization(ctx, false);
+    }
+
+    @Test
+    public void testSuperAdminWithoutResetRightIsRefused(TestContext ctx) {
+        params.set("structureId", STRUCTURE_ID);
+        user.setStructures(Arrays.asList(STRUCTURE_ID));
+        user.setFunctions(function("SUPER_ADMIN"));
+
+        assertAuthorization(ctx, false);
+    }
+
+    @Test
+    public void testResetRightAloneIsRefused(TestContext ctx) {
+        params.set("structureId", STRUCTURE_ID);
+        user.setStructures(Arrays.asList(STRUCTURE_ID));
+        user.setAuthorizedActions(actions("viescolaire.presences.init.reset"));
+
+        assertAuthorization(ctx, false);
     }
 
     private void assertAuthorization(TestContext ctx, boolean expected) {

@@ -20,6 +20,10 @@ import org.entcore.common.neo4j.*;
 import org.entcore.common.sql.*;
 import org.entcore.common.user.*;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.Month;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.*;
 
@@ -34,12 +38,13 @@ public class DefaultInitService implements InitService {
     private final JsonObject config;
     private static final String SLOTPROFILE_COLLECTION = "slotprofile";
     private static final String DEFAULT_SUBJECT_CODE = "999999";
+    private static final DateTimeFormatter SCHOOL_YEAR_START_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     private final TimeSlotService timeSlotService;
     private final UserService userService;
     private final ServicesService servicesService;
     private final MatiereService matiereService;
-    private final PeriodeAnneeService periodeAnneeService;
+    private final Clock clock;
     private static final Logger LOGGER = LoggerFactory.getLogger(DefaultInitService.class);
     public DefaultInitService(ServiceFactory serviceFactory) {
         this.neo4j = serviceFactory.neo4j();
@@ -51,7 +56,7 @@ public class DefaultInitService implements InitService {
         this.userService = serviceFactory.userService();
         this.servicesService = serviceFactory.servicesService();
         this.matiereService = serviceFactory.matiereService();
-        this.periodeAnneeService = serviceFactory.periodeAnneeService();
+        this.clock = serviceFactory.clock();
     }
 
     @Override
@@ -436,36 +441,33 @@ public class DefaultInitService implements InitService {
 
     @Override
     public Future<Void> resetInitialization(String structureId) {
-        Promise<Void> promise = Promise.promise();
-        this.matiereService.getSubjectByCode(structureId, DEFAULT_SUBJECT_CODE)
-                .compose(subject -> subject == null ? Future.<JsonObject>succeededFuture() :
-                        this.deleteInitializationData(structureId, subject.getId()))
+        return this.matiereService.getSubjectByCode(structureId, DEFAULT_SUBJECT_CODE)
+                .compose(subject -> Optional.ofNullable(subject)
+                        .map(defaultSubject -> this.deleteInitializationData(structureId, defaultSubject.getId()))
+                        .orElseGet(Future::succeededFuture))
                 .compose(res -> this.resetPresencesInitializationStatus(structureId))
                 .compose(res -> this.setInitializationStatus(structureId, false))
-                .onSuccess(res -> promise.complete())
-                .onFailure(fail -> {
-                    LOGGER.error(String.format("[Viescolaire@%s::resetInitialization] Failed to reset initialization " +
-                            "for structure %s : %s", this.getClass().getSimpleName(), structureId, fail.getMessage()), fail);
-                    promise.fail(fail);
-                });
-        return promise.future();
+                .onFailure(fail -> LOGGER.error(String.format("[Viescolaire@%s::resetInitialization] Failed to reset " +
+                        "initialization for structure %s : %s", this.getClass().getSimpleName(), structureId,
+                        fail.getMessage()), fail));
     }
 
     private Future<JsonObject> deleteInitializationData(String structureId, String subjectId) {
-        return this.periodeAnneeService.getPeriodeAnnee(structureId)
-                .compose(schoolYear -> {
-                    if (schoolYear.getStartDate() == null) {
-                        LOGGER.warn(String.format("[Viescolaire@%s::deleteInitializationData] No school year for " +
-                                "structure %s, deleting courses from today", this.getClass().getSimpleName(), structureId));
-                    }
-                    return this.resetCourses(structureId, subjectId, schoolYear.getStartDate());
-                })
+        final String startDate = this.getSchoolYearStartDate();
+
+        return this.resetCourses(structureId, subjectId, startDate)
                 .compose(res -> this.servicesService.deleteServiceBySubjectId(structureId, subjectId));
     }
 
+    private String getSchoolYearStartDate() {
+        final LocalDate today = LocalDate.now(this.clock);
+        final int year = today.getMonth().compareTo(Month.AUGUST) >= 0 ? today.getYear() : today.getYear() - 1;
+        return LocalDate.of(year, Month.AUGUST, 1).atStartOfDay().format(SCHOOL_YEAR_START_FORMATTER);
+    }
+
     private Future<JsonObject> resetPresencesInitializationStatus(String structureId) {
-        Promise<JsonObject> promise = Promise.promise();
-        JsonObject action = new JsonObject()
+        final Promise<JsonObject> promise = Promise.promise();
+        final JsonObject action = new JsonObject()
                 .put(Field.ACTION, "reset-init")
                 .put(Field.STRUCTUREID, structureId);
 
@@ -478,16 +480,14 @@ public class DefaultInitService implements InitService {
     }
 
     private Future<JsonObject> resetCourses(String structureId, String subjectId, String startDate) {
-        Promise<JsonObject> promise = Promise.promise();
+        final Promise<JsonObject> promise = Promise.promise();
 
         if (subjectId != null) {
-            JsonObject action = new JsonObject()
+            final JsonObject action = new JsonObject()
                     .put(Field.ACTION, "delete-courses-subject")
                     .put(Field.STRUCTUREID, structureId)
                     .put(Field.SUBJECTID, subjectId);
-            if (startDate != null) {
-                action.put(Field.STARTDATE, startDate);
-            }
+            Optional.ofNullable(startDate).ifPresent(date -> action.put(Field.STARTDATE, date));
 
             eb.request(EDT_ADDRESS, action, MessageResponseHandler.messageJsonObjectHandler(FutureHelper.handlerEitherPromise(promise)));
         } else {

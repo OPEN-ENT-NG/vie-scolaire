@@ -25,6 +25,7 @@ public class ServiceFactory {
     private final ServicesService servicesService;
 
     private final MatiereService matiereService;
+    private final PeriodeAnneeService periodeAnneeService;
 
     public ServiceFactory(EventBus eb, Sql sql, Neo4j neo4j, MongoDb mongoDb, JsonObject config) {
         this.eb = eb;
@@ -38,6 +39,7 @@ public class ServiceFactory {
         this.groupingService = new DefaultGroupingService(this);
         this.matiereService = new DefaultMatiereService(eb);
         this.servicesService = new DefaultServicesService(eb);
+        this.periodeAnneeService = new DefaultPeriodeAnneeService();
         this.initService = new DefaultInitService(this);
         this.userService = new DefaultUserService(eb);
     }
@@ -72,6 +74,10 @@ public class ServiceFactory {
 
     public MatiereService matiereService() {
         return this.matiereService;
+    }
+
+    public PeriodeAnneeService periodeAnneeService() {
+        return this.periodeAnneeService;
     }
 
     public EventBus getEventbus() {

@@ -43,6 +43,8 @@ public interface InitService {
 
     Future<Void> resetInit(String structureId);
 
+    Future<Void> resetInitialization(String structureId);
+
     Future<JsonObject> initPresences(String structureId, String userId);
 
     Future<JsonObject> setInitPresencesSettings(String structureId);

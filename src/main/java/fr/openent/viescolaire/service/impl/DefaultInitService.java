@@ -33,11 +33,13 @@ public class DefaultInitService implements InitService {
     private final EventBus eb;
     private final JsonObject config;
     private static final String SLOTPROFILE_COLLECTION = "slotprofile";
+    private static final String DEFAULT_SUBJECT_CODE = "999999";
 
     private final TimeSlotService timeSlotService;
     private final UserService userService;
     private final ServicesService servicesService;
     private final MatiereService matiereService;
+    private final PeriodeAnneeService periodeAnneeService;
     private static final Logger LOGGER = LoggerFactory.getLogger(DefaultInitService.class);
     public DefaultInitService(ServiceFactory serviceFactory) {
         this.neo4j = serviceFactory.neo4j();
@@ -49,6 +51,7 @@ public class DefaultInitService implements InitService {
         this.userService = serviceFactory.userService();
         this.servicesService = serviceFactory.servicesService();
         this.matiereService = serviceFactory.matiereService();
+        this.periodeAnneeService = serviceFactory.periodeAnneeService();
     }
 
     @Override
@@ -431,7 +434,50 @@ public class DefaultInitService implements InitService {
     }
 
 
+    @Override
+    public Future<Void> resetInitialization(String structureId) {
+        Promise<Void> promise = Promise.promise();
+        this.matiereService.getSubjectByCode(structureId, DEFAULT_SUBJECT_CODE)
+                .compose(subject -> subject == null ? Future.<JsonObject>succeededFuture() :
+                        this.deleteInitializationData(structureId, subject.getId()))
+                .compose(res -> this.resetPresencesInitializationStatus(structureId))
+                .compose(res -> this.setInitializationStatus(structureId, false))
+                .onSuccess(res -> promise.complete())
+                .onFailure(fail -> {
+                    LOGGER.error(String.format("[Viescolaire@%s::resetInitialization] Failed to reset initialization " +
+                            "for structure %s : %s", this.getClass().getSimpleName(), structureId, fail.getMessage()), fail);
+                    promise.fail(fail);
+                });
+        return promise.future();
+    }
+
+    private Future<JsonObject> deleteInitializationData(String structureId, String subjectId) {
+        return this.periodeAnneeService.getPeriodeAnnee(structureId)
+                .compose(schoolYear -> {
+                    if (schoolYear.getStartDate() == null) {
+                        LOGGER.warn(String.format("[Viescolaire@%s::deleteInitializationData] No school year for " +
+                                "structure %s, deleting courses from today", this.getClass().getSimpleName(), structureId));
+                    }
+                    return this.resetCourses(structureId, subjectId, schoolYear.getStartDate());
+                })
+                .compose(res -> this.servicesService.deleteServiceBySubjectId(structureId, subjectId));
+    }
+
+    private Future<JsonObject> resetPresencesInitializationStatus(String structureId) {
+        Promise<JsonObject> promise = Promise.promise();
+        JsonObject action = new JsonObject()
+                .put(Field.ACTION, "reset-init")
+                .put(Field.STRUCTUREID, structureId);
+
+        eb.request(PRESENCES_ADDRESS, action, MessageResponseHandler.messageJsonObjectHandler(FutureHelper.handlerEitherPromise(promise)));
+        return promise.future();
+    }
+
     private Future<JsonObject> resetCourses(String structureId, String subjectId) {
+        return this.resetCourses(structureId, subjectId, null);
+    }
+
+    private Future<JsonObject> resetCourses(String structureId, String subjectId, String startDate) {
         Promise<JsonObject> promise = Promise.promise();
 
         if (subjectId != null) {
@@ -439,6 +485,9 @@ public class DefaultInitService implements InitService {
                     .put(Field.ACTION, "delete-courses-subject")
                     .put(Field.STRUCTUREID, structureId)
                     .put(Field.SUBJECTID, subjectId);
+            if (startDate != null) {
+                action.put(Field.STARTDATE, startDate);
+            }
 
             eb.request(EDT_ADDRESS, action, MessageResponseHandler.messageJsonObjectHandler(FutureHelper.handlerEitherPromise(promise)));
         } else {

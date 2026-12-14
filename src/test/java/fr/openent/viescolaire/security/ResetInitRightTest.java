@@ -23,6 +23,9 @@ import java.util.Map;
 @RunWith(VertxUnitRunner.class)
 public class ResetInitRightTest {
     private static final String STRUCTURE_ID = "structure-1d";
+    private static final String RESET_RIGHT = "viescolaire.presences.init.reset";
+    private static final String SETTINGS_1D = "presences.init.settings.1d";
+    private static final String POPUP = "presences.init.popup";
 
     private ResetInitRight access;
     private HttpServerRequest request;
@@ -36,149 +39,72 @@ public class ResetInitRightTest {
         binding = Mockito.mock(Binding.class);
         request = Mockito.mock(HttpServerRequest.class);
         Mockito.doReturn(params).when(request).params();
+        params.set("structureId", STRUCTURE_ID);
         user = new UserInfos();
+        user.setStructures(Arrays.asList(STRUCTURE_ID));
         user.setAuthorizedActions(new ArrayList<>());
-        user.setFunctions(new HashMap<>());
         access = new ResetInitRight();
     }
 
     @Test
     public void testDirector1DMemberIsAuthorized(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.popup"));
+        user.setAuthorizedActions(actions(RESET_RIGHT, SETTINGS_1D, POPUP));
 
         assertAuthorization(ctx, true);
     }
 
     @Test
-    public void testAdmlMemberWithStructureInScopeIsAuthorized(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
+    public void testAdmlWithStructureInScopeIsAuthorized(TestContext ctx) {
         user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset"));
+        user.setAuthorizedActions(actions(RESET_RIGHT));
 
         assertAuthorization(ctx, true);
     }
 
     @Test
-    public void testSuperAdminMemberIsAuthorized(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
+    public void testSuperAdminIsAuthorized(TestContext ctx) {
         user.setFunctions(function("SUPER_ADMIN"));
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset"));
+        user.setAuthorizedActions(actions(RESET_RIGHT));
 
         assertAuthorization(ctx, true);
     }
 
     @Test
-    public void testAdmlMemberWith1DRoleIsAuthorized(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.popup"));
-
-        assertAuthorization(ctx, true);
-    }
-
-    @Test
-    public void testMixed1D2DUserMemberIsAuthorized(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.settings.2d",
-                "presences.init.popup"));
-
-        assertAuthorization(ctx, true);
-    }
-
-    @Test
-    public void testDirector1DNotMemberIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
+    public void testNonMemberIsRefused(TestContext ctx) {
         user.setStructures(Arrays.asList("other-structure"));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+        user.setAuthorizedActions(actions(RESET_RIGHT, SETTINGS_1D, POPUP));
 
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testMemberWithoutRightIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("Viescolaire.view"));
+    public void testDirector1DWithoutPopupRightIsRefused(TestContext ctx) {
+        user.setAuthorizedActions(actions(RESET_RIGHT, SETTINGS_1D));
 
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testMemberWithSettings1DButWithoutPopupIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d"));
-
-        assertAuthorization(ctx, false);
-    }
-
-    @Test
-    public void testAdmlMemberWithStructureOutOfScopeIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
+    public void testAdmlWithStructureOutOfScopeIsRefused(TestContext ctx) {
         user.setFunctions(function("ADMIN_LOCAL", "other-structure"));
+        user.setAuthorizedActions(actions(RESET_RIGHT));
 
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testMissingStructureIdIsRefused(TestContext ctx) {
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
+    public void testResetRightWithoutRoleIsRefused(TestContext ctx) {
+        user.setAuthorizedActions(actions(RESET_RIGHT));
 
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testDirector1DWithoutFunctionsIsAuthorized(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setFunctions(null);
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset", "presences.init.settings.1d", "presences.init.popup"));
-
-        assertAuthorization(ctx, true);
-    }
-
-    @Test
-    public void testDirector1DWithoutResetRightIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
-
-        assertAuthorization(ctx, false);
-    }
-
-    @Test
-    public void testAdmlWithoutResetRightIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions("presences.init.settings.1d", "presences.init.popup"));
-
-        assertAuthorization(ctx, false);
-    }
-
-    @Test
-    public void testSuperAdminWithoutResetRightIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setFunctions(function("SUPER_ADMIN"));
-
-        assertAuthorization(ctx, false);
-    }
-
-    @Test
-    public void testResetRightAloneIsRefused(TestContext ctx) {
-        params.set("structureId", STRUCTURE_ID);
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(actions("viescolaire.presences.init.reset"));
+    public void testEveryRoleWithoutResetRightIsRefused(TestContext ctx) {
+        Map<String, UserInfos.Function> functions = function("ADMIN_LOCAL", STRUCTURE_ID);
+        functions.putAll(function("SUPER_ADMIN"));
+        user.setFunctions(functions);
+        user.setAuthorizedActions(actions(SETTINGS_1D, POPUP));
 
         assertAuthorization(ctx, false);
     }

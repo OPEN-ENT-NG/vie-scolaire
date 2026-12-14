@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RunWith(VertxUnitRunner.class)
 public class ResetInitRightTest {
@@ -101,7 +102,7 @@ public class ResetInitRightTest {
 
     @Test
     public void testEveryRoleWithoutResetRightIsRefused(TestContext ctx) {
-        Map<String, UserInfos.Function> functions = function("ADMIN_LOCAL", STRUCTURE_ID);
+        final Map<String, UserInfos.Function> functions = function("ADMIN_LOCAL", STRUCTURE_ID);
         functions.putAll(function("SUPER_ADMIN"));
         user.setFunctions(functions);
         user.setAuthorizedActions(actions(SETTINGS_1D, POPUP));
@@ -110,7 +111,7 @@ public class ResetInitRightTest {
     }
 
     private void assertAuthorization(TestContext ctx, boolean expected) {
-        Async async = ctx.async();
+        final Async async = ctx.async();
         access.authorize(request, binding, user, result -> {
             ctx.assertEquals(expected, result);
             async.complete();
@@ -119,20 +120,20 @@ public class ResetInitRightTest {
     }
 
     private static List<UserInfos.Action> actions(String... displayNames) {
-        List<UserInfos.Action> actions = new ArrayList<>();
-        for (String displayName : displayNames) {
-            UserInfos.Action action = new UserInfos.Action();
-            action.setDisplayName(displayName);
-            actions.add(action);
-        }
-        return actions;
+        return Arrays.stream(displayNames)
+                .map(displayName -> {
+                    final UserInfos.Action action = new UserInfos.Action();
+                    action.setDisplayName(displayName);
+                    return action;
+                })
+                .collect(Collectors.toList());
     }
 
     private static Map<String, UserInfos.Function> function(String code, String... scope) {
-        UserInfos.Function function = new UserInfos.Function();
+        final UserInfos.Function function = new UserInfos.Function();
         function.setCode(code);
         function.setScope(Arrays.asList(scope));
-        Map<String, UserInfos.Function> functions = new HashMap<>();
+        final Map<String, UserInfos.Function> functions = new HashMap<>();
         functions.put(code, function);
         return functions;
     }

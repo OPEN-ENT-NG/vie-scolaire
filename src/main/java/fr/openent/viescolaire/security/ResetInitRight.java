@@ -12,6 +12,7 @@ public class ResetInitRight implements ResourcesProvider {
     public void authorize(HttpServerRequest resourceRequest, Binding binding, UserInfos user, Handler<Boolean> handler) {
         String structureId = WorkflowActionUtils.getParamStructure(resourceRequest);
         handler.handle(structureId != null && user.getStructures().contains(structureId)
+                && WorkflowActionUtils.hasRight(user, WorkflowActionUtils.PRESENCES_INIT_RESET)
                 && (isSuperAdmin(user) || isAdmlOfStructure(user, structureId) || isDirector1D(user)));
     }
 

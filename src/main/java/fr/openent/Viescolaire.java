@@ -98,6 +98,7 @@ public class Viescolaire extends BaseServer {
     public static String FORADMIN = "forAdmin";
 	public static final String SEARCH_RESTRICTED = "viescolaire.search.restricted";
     public static final String VIESCOLAIRE_1D = "viescolaire.1d";
+    public static final String PRESENCES_INIT_RESET = "viescolaire.presences.init.reset";
 
 	@Override
     public void start(Promise<Void> startPromise) throws Exception {

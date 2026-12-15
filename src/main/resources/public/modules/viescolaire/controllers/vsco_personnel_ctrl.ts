@@ -26,6 +26,7 @@ import {getFormatedDate} from "../../utils/functions/formatDate";
 import {Periode} from "../models/common/Periode";
 import {TypePeriode} from "../models/common/TypePeriode";
 import {Utils} from "../utils/Utils";
+import {findRequestedStructure, translatePresencesFilter} from "../utils/accueilParams";
 
 declare let window: any;
 
@@ -383,11 +384,24 @@ export let viescolaireController = ng.controller('ViescolaireController', [
                     template.open('lightboxPeriode', '../templates/viescolaire/param_etab_items/lightbox_param_periode');
                     utils.safeApply($scope);
                 };
+
+                // Links from other applications use a language-independent filter key: rewrite it into the
+                // translated tab title. The search change reloads this route, which then does the actual work.
+                const presencesFilter: string | null = translatePresencesFilter($scope.findParam('filter'),
+                    lang.translate('viescolaire.presences.title'));
+                if (presencesFilter) {
+                    $location.search('filter', presencesFilter).replace();
+                    return;
+                }
+                const requestedStructureId: string = $scope.findParam('structureId');
+
                 await loadAndCheckModulesAccess();
                 if ( $scope.structure === undefined ) {
                     console.log('Structure is undefined');
                     vieScolaire.structures.sync().then(() => {
                         $scope.structures = vieScolaire.structures;
+                        const requestedStructure = findRequestedStructure(vieScolaire.structures.all, requestedStructureId);
+                        if (requestedStructure) vieScolaire.structure = requestedStructure;
                         vieScolaire.structure.sync().then(() => {
                             $scope.structure = vieScolaire.structure;
                             if ($scope.structure.cycles !== undefined && $scope.structure.cycles.length > 0) {
@@ -405,7 +419,12 @@ export let viescolaireController = ng.controller('ViescolaireController', [
                 else {
                     console.log('Structure is defined !');
                     $scope.structures = vieScolaire.structures;
-                   openTemplate();
+                    const requestedStructure = findRequestedStructure(vieScolaire.structures.all, requestedStructureId);
+                    if (requestedStructure && requestedStructure.id !== $scope.structure.id) {
+                        $scope.structure = vieScolaire.structure = requestedStructure;
+                        await vieScolaire.structure.sync();
+                    }
+                    openTemplate();
                 }
             }
         });

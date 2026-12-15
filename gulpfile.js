@@ -101,6 +101,43 @@ gulp.task("build", ["copyBehaviours"], function () {
   return merge[(refs, copyBehaviours)];
 });
 
+// Local dev watch (see dev-server.js / README "Développement local"): no springboard, no gradle.properties.
+// webpack-stream in watch mode recompiles incrementally and re-emits the bundles on each change.
+// No rev() here: the recette view loads the non-hashed /viescolaire/public/dist/vsco_personnels.js.
+gulp.task("watch-dev", ["copy-mdi-font"], function () {
+  var Transform = require("stream").Transform;
+  var path = require("path");
+  var fs = require("fs");
+  var jsDir = "./src/main/resources/public/js";
+
+  // Same copy as the build: dist/behaviours.js -> public/js/behaviours.js, on every rebuild
+  var copyBehaviours = new Transform({
+    objectMode: true,
+    transform: function (file, enc, callback) {
+      if (path.basename(file.path) === "behaviours.js") {
+        fs.writeFileSync(path.join(jsDir, "behaviours.js"), file.contents);
+      }
+      callback(null, file);
+    },
+  });
+
+  var config = Object.assign(
+    {},
+    require("./src/main/resources/public/modules/viescolaire/webpack.config.vsco.js"),
+    { watch: true }
+  );
+
+  return gulp
+    .src("./src/main/resources/public/modules/viescolaire/")
+    .pipe(webpack(config))
+    // A TypeScript error must not stop the watch: log it, never end the stream
+    .on("error", function (err) {
+      console.error(colors.red(err.message));
+    })
+    .pipe(gulp.dest("./src/main/resources/public/dist/"))
+    .pipe(copyBehaviours);
+});
+
 gulp.task("removeTemp", function () {
   return gulp
     .src(["./src/main/resources/public/temp"], { read: false })

@@ -23,7 +23,31 @@ Les fonctionnalités d'évaluation (devoirs, compétences, relevés de notes, bi
 ./build.sh init clean install
 ```
 
-Le build tourne dans Docker (front pnpm + gulp + sass, puis backend Maven).
+## Développement local (watcher + proxy vers une recette)
+
+Permet de développer le front TypeScript/AngularJS sans installer le backend en local : le bundle est reconstruit
+à la volée (webpack via la tâche gulp `watch-dev`), le Sass est recompilé, et tout le reste (page HTML, `ng-app.js`,
+thème, i18n, API, autres modules) est proxyfié vers une recette distante avec la session de l'utilisateur connecté.
+Le navigateur se recharge automatiquement à chaque modification d'un `.ts` ou d'un template.
+
+1. `pnpm install`
+2. `cp .env.template .env` (une seule fois — rend le module détectable par `dev-auth-fetcher`)
+3. `dev-auth-fetcher connect` (`--watch` pour maintenir la session) — ou le skill Claude `auth-user-frontend` —
+   pour remplir le `.env`
+4. `pnpm dev` → ouvre `http://localhost:3000/viescolaire` (port modifiable : `PORT=3001 pnpm dev`)
+
+Seul `/viescolaire/public/**` est servi depuis le disque. La vue HTML (`view-src/`), l'i18n et l'API viennent de la
+recette : modifier `view-src/` ou ajouter une clé i18n n'a donc aucun effet en local.
+
+Des templates plateforme copiés par un ancien build complet (`public/template/entcore/`, `public/templates/entcore/`)
+seraient servis en local à la place de ceux de la recette : les supprimer s'ils existent.
+
+Le CSS applicatif est compilé dans le `theme.css` du skin (ode-themes) et non servi depuis `/viescolaire/public/css/`.
+Le serveur de dev injecte la feuille compilée localement (`pnpm watch:sass`, ou ponctuellement `pnpm build:sass`)
+après le thème. Le rendu est indicatif : les variables du skin déployé ne sont pas celles de la compilation locale.
+
+Une session expirée se manifeste par une redirection vers `/auth/login`, signalée explicitement dans la console du
+serveur de dev : régénérer alors le `.env`.
 
 ## Configuration
 

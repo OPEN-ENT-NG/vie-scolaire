@@ -423,7 +423,7 @@ public class DefaultInitService implements InitService {
                 })
                 .onSuccess(subject -> {
 
-                    this.resetCourses(structureId, subject != null ? subject.getId() : null)
+                    this.resetCourses(structureId, subject != null ? subject.getId() : null, null)
                             .compose(res ->  this.servicesService.deleteServiceBySubjectId(structureId, subject.getId()))
                             .compose(res -> this.setInitializationStatus(structureId, false))
                             .onSuccess(res -> promise.complete())
@@ -473,10 +473,6 @@ public class DefaultInitService implements InitService {
 
         eb.request(PRESENCES_ADDRESS, action, MessageResponseHandler.messageJsonObjectHandler(FutureHelper.handlerEitherPromise(promise)));
         return promise.future();
-    }
-
-    private Future<JsonObject> resetCourses(String structureId, String subjectId) {
-        return this.resetCourses(structureId, subjectId, null);
     }
 
     private Future<JsonObject> resetCourses(String structureId, String subjectId, String startDate) {

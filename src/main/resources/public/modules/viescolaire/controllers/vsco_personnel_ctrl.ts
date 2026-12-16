@@ -15,7 +15,7 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  */
 
-import { idiom as lang, template, ng, moment, _, $ } from 'entcore';
+import { idiom as lang, template, ng, moment, _, $, toasts } from 'entcore';
 import {vieScolaire} from "../models/vsco_personnel_mdl";
 import {Motif} from "../models/personnel/Motif";
 import {Categorie} from "../models/personnel/Categorie";
@@ -26,6 +26,7 @@ import {getFormatedDate} from "../../utils/functions/formatDate";
 import {Periode} from "../models/common/Periode";
 import {TypePeriode} from "../models/common/TypePeriode";
 import {Utils} from "../utils/Utils";
+import {presencesInitializationService} from "../services/PresencesInitializationService";
 
 declare let window: any;
 
@@ -174,6 +175,27 @@ export let viescolaireController = ng.controller('ViescolaireController', [
                 return ($location.search())[key];
             } else {
                 return null;
+            }
+        };
+
+        $scope.resettingPresencesInit = false;
+
+        $scope.canResetPresencesInit = (): boolean => {
+            return !!$scope.structure && $scope.structure.isActived && $scope.structure.isActived.presence
+                && Utils.canResetPresencesInit($scope.structure.id);
+        };
+
+        $scope.resetPresencesInit = async (): Promise<void> => {
+            $scope.resettingPresencesInit = true;
+            const structure = $scope.structure;
+            try {
+                await presencesInitializationService.reset(structure.id);
+                await presencesInitializationService.selectPresencesStructure(structure);
+                window.location.href = '/presences';
+            } catch (err) {
+                toasts.warning('viescolaire.init.reset.error');
+                $scope.resettingPresencesInit = false;
+                utils.safeApply($scope);
             }
         };
 

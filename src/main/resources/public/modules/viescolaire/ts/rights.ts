@@ -9,6 +9,7 @@ const rights = {
         viescolaire1d: 'fr.openent.viescolaire.controller.FakeRight|viescolaire1d',
         initSettings1D: 'fr.openent.presences.controller.FakeRight|initSettings1D',
         initPopup: 'fr.openent.presences.controller.FakeRight|initPopup',
+        presencesInitReset: 'fr.openent.viescolaire.controller.FakeRight|presencesInitReset',
     }
 }
 

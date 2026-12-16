@@ -2,6 +2,9 @@
   "name": "VieScolaire",
   "version": "2.2.0-develop-orga.0",
   "main": "gulpfile.js",
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
     "angular-chart.js": "^1.1.1",
     "core-js": "2.4.1",

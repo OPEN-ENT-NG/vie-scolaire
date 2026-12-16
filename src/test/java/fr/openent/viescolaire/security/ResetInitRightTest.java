@@ -1,10 +1,7 @@
 package fr.openent.viescolaire.security;
 
-import fr.wseduc.webutils.http.Binding;
-import io.netty.handler.codec.http.DefaultHttpHeaders;
 import io.vertx.core.MultiMap;
 import io.vertx.core.http.HttpServerRequest;
-import io.vertx.core.http.impl.headers.HeadersAdaptor;
 import io.vertx.ext.unit.Async;
 import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
@@ -14,122 +11,101 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
 
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static fr.openent.viescolaire.security.WorkflowActionUtils.PRESENCES_INIT_POPUP;
+import static fr.openent.viescolaire.security.WorkflowActionUtils.PRESENCES_INIT_RESET;
+import static fr.openent.viescolaire.security.WorkflowActionUtils.PRESENCES_INIT_SETTINGS_1D;
 
 @RunWith(VertxUnitRunner.class)
 public class ResetInitRightTest {
     private static final String STRUCTURE_ID = "structure-1d";
-    private static final String RESET_RIGHT = "viescolaire.presences.init.reset";
-    private static final String SETTINGS_1D = "presences.init.settings.1d";
-    private static final String POPUP = "presences.init.popup";
 
-    private ResetInitRight access;
-    private HttpServerRequest request;
-    private Binding binding;
-    private MultiMap params;
-    private UserInfos user;
+    private final HttpServerRequest request = Mockito.mock(HttpServerRequest.class);
+    private final UserInfos user = new UserInfos();
 
     @Before
     public void setUp() {
-        params = Mockito.spy(new HeadersAdaptor(new DefaultHttpHeaders()));
-        binding = Mockito.mock(Binding.class);
-        request = Mockito.mock(HttpServerRequest.class);
-        Mockito.doReturn(params).when(request).params();
-        params.set("structureId", STRUCTURE_ID);
-        user = new UserInfos();
-        user.setStructures(Arrays.asList(STRUCTURE_ID));
-        user.setAuthorizedActions(new ArrayList<>());
-        access = new ResetInitRight();
+        Mockito.doReturn(MultiMap.caseInsensitiveMultiMap().set("structureId", STRUCTURE_ID)).when(request).params();
+        user.setStructures(Collections.singletonList(STRUCTURE_ID));
     }
 
     @Test
     public void testDirector1DMemberIsAuthorized(TestContext ctx) {
-        user.setAuthorizedActions(actions(RESET_RIGHT, SETTINGS_1D, POPUP));
-
+        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D, PRESENCES_INIT_POPUP);
         assertAuthorization(ctx, true);
     }
 
     @Test
     public void testAdmlWithStructureInScopeIsAuthorized(TestContext ctx) {
-        user.setFunctions(function("ADMIN_LOCAL", STRUCTURE_ID));
-        user.setAuthorizedActions(actions(RESET_RIGHT));
-
+        user.setFunctions(functions("ADMIN_LOCAL", STRUCTURE_ID));
+        grant(PRESENCES_INIT_RESET);
         assertAuthorization(ctx, true);
     }
 
     @Test
     public void testSuperAdminIsAuthorized(TestContext ctx) {
-        user.setFunctions(function("SUPER_ADMIN"));
-        user.setAuthorizedActions(actions(RESET_RIGHT));
-
+        user.setFunctions(functions("SUPER_ADMIN"));
+        grant(PRESENCES_INIT_RESET);
         assertAuthorization(ctx, true);
     }
 
     @Test
     public void testNonMemberIsRefused(TestContext ctx) {
-        user.setStructures(Arrays.asList("other-structure"));
-        user.setAuthorizedActions(actions(RESET_RIGHT, SETTINGS_1D, POPUP));
-
+        user.setStructures(Collections.singletonList("other-structure"));
+        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D, PRESENCES_INIT_POPUP);
         assertAuthorization(ctx, false);
     }
 
     @Test
     public void testDirector1DWithoutPopupRightIsRefused(TestContext ctx) {
-        user.setAuthorizedActions(actions(RESET_RIGHT, SETTINGS_1D));
-
+        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D);
         assertAuthorization(ctx, false);
     }
 
     @Test
     public void testAdmlWithStructureOutOfScopeIsRefused(TestContext ctx) {
-        user.setFunctions(function("ADMIN_LOCAL", "other-structure"));
-        user.setAuthorizedActions(actions(RESET_RIGHT));
-
+        user.setFunctions(functions("ADMIN_LOCAL", "other-structure"));
+        grant(PRESENCES_INIT_RESET);
         assertAuthorization(ctx, false);
     }
 
     @Test
     public void testResetRightWithoutRoleIsRefused(TestContext ctx) {
-        user.setAuthorizedActions(actions(RESET_RIGHT));
-
+        grant(PRESENCES_INIT_RESET);
         assertAuthorization(ctx, false);
     }
 
     @Test
     public void testEveryRoleWithoutResetRightIsRefused(TestContext ctx) {
-        final Map<String, UserInfos.Function> functions = function("ADMIN_LOCAL", STRUCTURE_ID);
-        functions.putAll(function("SUPER_ADMIN"));
+        final Map<String, UserInfos.Function> functions = functions("ADMIN_LOCAL", STRUCTURE_ID);
+        functions.putAll(functions("SUPER_ADMIN"));
         user.setFunctions(functions);
-        user.setAuthorizedActions(actions(SETTINGS_1D, POPUP));
-
+        grant(PRESENCES_INIT_SETTINGS_1D, PRESENCES_INIT_POPUP);
         assertAuthorization(ctx, false);
     }
 
     private void assertAuthorization(TestContext ctx, boolean expected) {
         final Async async = ctx.async();
-        access.authorize(request, binding, user, result -> {
+        new ResetInitRight().authorize(request, null, user, result -> {
             ctx.assertEquals(expected, result);
             async.complete();
         });
-        async.awaitSuccess(10000);
     }
 
-    private static List<UserInfos.Action> actions(String... displayNames) {
-        return Arrays.stream(displayNames)
-                .map(displayName -> {
-                    final UserInfos.Action action = new UserInfos.Action();
-                    action.setDisplayName(displayName);
-                    return action;
-                })
-                .collect(Collectors.toList());
+    private void grant(String... displayNames) {
+        user.setAuthorizedActions(Arrays.stream(displayNames).map(displayName -> {
+            final UserInfos.Action action = new UserInfos.Action();
+            action.setDisplayName(displayName);
+            return action;
+        }).collect(Collectors.toList()));
     }
 
-    private static Map<String, UserInfos.Function> function(String code, String... scope) {
+    private static Map<String, UserInfos.Function> functions(String code, String... scope) {
         final UserInfos.Function function = new UserInfos.Function();
         function.setCode(code);
         function.setScope(Arrays.asList(scope));

@@ -96,4 +96,15 @@ public class InitController extends ControllerHelper {
                 .onSuccess(success -> renderJson(request, new JsonObject().put(Field.SUCCESS, Field.OK)));
 
     }
+
+    @Delete("/structures/:structureId/initialization")
+    @ApiDoc("Reset structure initialization (director / ADML)")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(ResetInitRight.class)
+    public void resetInitialization(HttpServerRequest request) {
+        final String structureId = request.getParam(Field.STRUCTUREID);
+        this.initService.resetInitialization(structureId)
+                .onFailure(fail -> renderError(request, new JsonObject().put(Field.ERROR, "viescolaire.init.reset.error")))
+                .onSuccess(success -> renderJson(request, new JsonObject().put(Field.SUCCESS, Field.OK)));
+    }
 }

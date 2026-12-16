@@ -7,6 +7,8 @@ import io.vertx.core.json.*;
 import org.entcore.common.neo4j.*;
 import org.entcore.common.sql.*;
 
+import java.time.Clock;
+
 public class ServiceFactory {
     private final EventBus eb;
 
@@ -25,6 +27,7 @@ public class ServiceFactory {
     private final ServicesService servicesService;
 
     private final MatiereService matiereService;
+    private final Clock clock;
 
     public ServiceFactory(EventBus eb, Sql sql, Neo4j neo4j, MongoDb mongoDb, JsonObject config) {
         this.eb = eb;
@@ -38,6 +41,7 @@ public class ServiceFactory {
         this.groupingService = new DefaultGroupingService(this);
         this.matiereService = new DefaultMatiereService(eb);
         this.servicesService = new DefaultServicesService(eb);
+        this.clock = Clock.systemDefaultZone();
         this.initService = new DefaultInitService(this);
         this.userService = new DefaultUserService(eb);
     }
@@ -72,6 +76,10 @@ public class ServiceFactory {
 
     public MatiereService matiereService() {
         return this.matiereService;
+    }
+
+    public Clock clock() {
+        return this.clock;
     }
 
     public EventBus getEventbus() {

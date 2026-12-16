@@ -593,6 +593,8 @@
   "viescolaire.periodes.error.errorDateConseilBeforeFnS": "La date du conseil de classe ne peut être antérieure à la date de fin de saisie",
   "viescolaire.presences.manage": "Paramétrages Présences",
   "viescolaire.presences.init.reset": "Réinitialiser l'initialisation Présences",
+  "viescolaire.presences.init.reset.button": "Réinitialiser Présence",
+  "viescolaire.init.reset.error": "La réinitialisation de Présences a échoué. Veuillez réessayer.",
   "viescolaire.presences.title": "Presences",
   "viescolaire.presentation": "Association de classes et groupes à un regroupement ou un niveau : cela vous permettra de chercher des informations par regroupement ou niveau plutôt que par classe et groupe.",
   "viescolaire.read": "Lecture",

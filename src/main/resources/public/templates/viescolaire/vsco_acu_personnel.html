@@ -94,7 +94,7 @@
         <div ng-include="'/viescolaire/public/templates/viescolaire/param_competence.html'"></div>
     </div>
     <div ng-if="canAccessPresences && findParam('filter') === lang.translate('viescolaire.presences.title')">
-        <article class="twelve" >
+        <article class="twelve flex flex-wrap-wrap align-items-center">
             <label for="structure.isActived.presence" ><i18n>activated.module</i18n></label>
             <div class="cell one">
                 <label class="checkbox">
@@ -104,6 +104,13 @@
                     <span></span>
                 </label>
             </div>
+            <button id="presences-reset-init" type="button" class="btn btn-danger red"
+                    style="margin-left: auto;"
+                    ng-if="canResetPresencesInit()"
+                    ng-disabled="resettingPresencesInit"
+                    ng-click="resetPresencesInit()">
+                <i18n>viescolaire.presences.init.reset.button</i18n>
+            </button>
         </article>
         <div ng-include="'/viescolaire/public/templates/viescolaire/param_presence.html'"></div>
     </div>

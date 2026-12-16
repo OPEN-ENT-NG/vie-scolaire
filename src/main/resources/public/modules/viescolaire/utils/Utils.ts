@@ -66,6 +66,15 @@ export class Utils {
             && model.me.hasWorkflow(rights.workflow["initPopup"]);
     }
 
+    static canResetPresencesInit(structureId: string): boolean {
+        const admlScope: string[] = (model.me.functions && model.me.functions.ADMIN_LOCAL
+            && model.me.functions.ADMIN_LOCAL.scope) || [];
+        return !!structureId
+            && model.me.hasWorkflow(rights.workflow.presencesInitReset)
+            && model.me.hasWorkflow(rights.workflow.initSettings1D)
+            && admlScope.indexOf(structureId) !== -1;
+    }
+
     static isAdmc(): boolean {
         return model.me.functions["SUPER_ADMIN"];
     }

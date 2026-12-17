@@ -26,8 +26,10 @@ L'application Vie Scolaire implémente des fonctionnalités de gestion des devoi
 
 ## Construction
 ```
-gradle copyMod
+./build.sh init clean install
 ```
+
+Le build tourne dans Docker (front pnpm + gulp + sass, puis backend Maven).
 
 ## Configuration
 

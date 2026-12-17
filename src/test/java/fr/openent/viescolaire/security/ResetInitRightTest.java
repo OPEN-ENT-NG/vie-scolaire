@@ -1,5 +1,6 @@
 package fr.openent.viescolaire.security;
 
+import io.vertx.core.Future;
 import io.vertx.core.MultiMap;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.unit.Async;
@@ -17,7 +18,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static fr.openent.viescolaire.security.WorkflowActionUtils.PRESENCES_INIT_POPUP;
 import static fr.openent.viescolaire.security.WorkflowActionUtils.PRESENCES_INIT_RESET;
 import static fr.openent.viescolaire.security.WorkflowActionUtils.PRESENCES_INIT_SETTINGS_1D;
 
@@ -27,71 +27,72 @@ public class ResetInitRightTest {
 
     private final HttpServerRequest request = Mockito.mock(HttpServerRequest.class);
     private final UserInfos user = new UserInfos();
+    private boolean rightsInStructure;
 
     @Before
     public void setUp() {
         Mockito.doReturn(MultiMap.caseInsensitiveMultiMap().set("structureId", STRUCTURE_ID)).when(request).params();
         user.setStructures(Collections.singletonList(STRUCTURE_ID));
-    }
-
-    @Test
-    public void testDirector1DMemberIsAuthorized(TestContext ctx) {
-        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D, PRESENCES_INIT_POPUP);
-        assertAuthorization(ctx, true);
-    }
-
-    @Test
-    public void testAdmlWithStructureInScopeIsAuthorized(TestContext ctx) {
         user.setFunctions(functions("ADMIN_LOCAL", STRUCTURE_ID));
-        grant(PRESENCES_INIT_RESET);
+        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D);
+        rightsInStructure = true;
+    }
+
+    @Test
+    public void testAdmlWithRightsInStructureIsAuthorized(TestContext ctx) {
         assertAuthorization(ctx, true);
     }
 
     @Test
-    public void testSuperAdminIsAuthorized(TestContext ctx) {
-        user.setFunctions(functions("SUPER_ADMIN"));
-        grant(PRESENCES_INIT_RESET);
-        assertAuthorization(ctx, true);
-    }
-
-    @Test
-    public void testNonMemberIsRefused(TestContext ctx) {
-        user.setStructures(Collections.singletonList("other-structure"));
-        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D, PRESENCES_INIT_POPUP);
+    public void testRightsOnlyInAnotherStructureAreRefused(TestContext ctx) {
+        rightsInStructure = false;
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testDirector1DWithoutPopupRightIsRefused(TestContext ctx) {
-        grant(PRESENCES_INIT_RESET, PRESENCES_INIT_SETTINGS_1D);
+    public void testSuperAdminWithoutAdmlIsRefused(TestContext ctx) {
+        user.setFunctions(functions("SUPER_ADMIN"));
+        assertAuthorization(ctx, false);
+    }
+
+    @Test
+    public void testDirector1DWithoutAdmlIsRefused(TestContext ctx) {
+        user.setFunctions(new HashMap<>());
         assertAuthorization(ctx, false);
     }
 
     @Test
     public void testAdmlWithStructureOutOfScopeIsRefused(TestContext ctx) {
         user.setFunctions(functions("ADMIN_LOCAL", "other-structure"));
+        assertAuthorization(ctx, false);
+    }
+
+    @Test
+    public void testAdmlWithoutSettings1DIsRefused(TestContext ctx) {
         grant(PRESENCES_INIT_RESET);
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testResetRightWithoutRoleIsRefused(TestContext ctx) {
-        grant(PRESENCES_INIT_RESET);
+    public void testNonMemberIsRefused(TestContext ctx) {
+        user.setStructures(Collections.singletonList("other-structure"));
         assertAuthorization(ctx, false);
     }
 
     @Test
-    public void testEveryRoleWithoutResetRightIsRefused(TestContext ctx) {
-        final Map<String, UserInfos.Function> functions = functions("ADMIN_LOCAL", STRUCTURE_ID);
-        functions.putAll(functions("SUPER_ADMIN"));
-        user.setFunctions(functions);
-        grant(PRESENCES_INIT_SETTINGS_1D, PRESENCES_INIT_POPUP);
+    public void testWithoutResetRightIsRefused(TestContext ctx) {
+        grant(PRESENCES_INIT_SETTINGS_1D);
         assertAuthorization(ctx, false);
     }
 
     private void assertAuthorization(TestContext ctx, boolean expected) {
         final Async async = ctx.async();
-        new ResetInitRight().authorize(request, null, user, result -> {
+        new ResetInitRight() {
+            @Override
+            protected Future<Boolean> hasResetRightsInStructure(String userId, String structureId) {
+                return Future.succeededFuture(rightsInStructure);
+            }
+        }.authorize(request, null, user, result -> {
             ctx.assertEquals(expected, result);
             async.complete();
         });

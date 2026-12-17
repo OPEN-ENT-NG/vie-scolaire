@@ -37,7 +37,6 @@ public final class WorkflowActionUtils {
     public static final String VIESCO_SEARCH_RESTRICTED = Viescolaire.SEARCH_RESTRICTED;
     public static final String COMPETENCE_ACCESS = "competences.access";
     public static final String PRESENCES_INIT_SETTINGS_1D = "presences.init.settings.1d";
-    public static final String PRESENCES_INIT_POPUP = "presences.init.popup";
     public static final String PRESENCES_INIT_RESET = Viescolaire.PRESENCES_INIT_RESET;
 
 

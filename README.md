@@ -45,8 +45,10 @@ Le navigateur se recharge automatiquement à chaque modification d'un `.ts` ou d
    pour remplir le `.env`
 4. `pnpm dev` → ouvre `http://localhost:3000/viescolaire` (port modifiable : `PORT=3001 pnpm dev`)
 
-Seul `/viescolaire/public/**` est servi depuis le disque. La vue HTML (`view-src/`), l'i18n et l'API viennent de la
-recette : modifier `view-src/` ou ajouter une clé i18n n'a donc aucun effet en local.
+`/viescolaire/public/**` et l'i18n du module (`/viescolaire/i18n`, lu depuis `src/main/resources/i18n/<lang>.json`
+selon `Accept-Language`, `fr` par défaut) sont servis depuis le disque : une clé ajoutée est visible au rechargement,
+avant déploiement. Les surcharges de thème appliquées par le backend et l'i18n des autres modules viennent de la
+recette, tout comme la vue HTML (`view-src/`) et l'API : modifier `view-src/` n'a donc aucun effet en local.
 
 Des templates plateforme copiés par un ancien build complet (`public/template/entcore/`, `public/templates/entcore/`)
 seraient servis en local à la place de ceux de la recette : les supprimer s'ils existent.

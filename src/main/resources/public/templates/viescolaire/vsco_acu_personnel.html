@@ -108,9 +108,34 @@
                     style="margin-left: auto;"
                     ng-if="canResetPresencesInit()"
                     ng-disabled="resettingPresencesInit"
-                    ng-click="resetPresencesInit()">
+                    ng-click="openResetPresencesInitLightbox()">
                 <i18n>viescolaire.presences.init.reset.button</i18n>
             </button>
+            <lightbox show="opened.lightboxResetPresencesInit" on-close="closeResetPresencesInitLightbox()">
+                <h2><i18n>viescolaire.presences.init.reset.lightbox.title</i18n></h2>
+                <p>
+                    <i18n>viescolaire.presences.init.reset.lightbox.warning</i18n>
+                    <strong>[[structure.name]]</strong>
+                </p>
+                <p><i18n>viescolaire.presences.init.reset.lightbox.irreversible</i18n></p>
+                <ul>
+                    <li><i18n>viescolaire.presences.init.reset.lightbox.deleted</i18n></li>
+                    <li><i18n>viescolaire.presences.init.reset.lightbox.replaced</i18n></li>
+                    <li><i18n>viescolaire.presences.init.reset.lightbox.kept</i18n></li>
+                </ul>
+                <div class="row">
+                    <button id="presences-reset-init-confirm" type="button" class="btn btn-danger red right-magnet"
+                            ng-disabled="resettingPresencesInit"
+                            ng-click="resetPresencesInit()">
+                        <i18n>viescolaire.presences.init.reset.lightbox.confirm</i18n>
+                    </button>
+                    <button id="presences-reset-init-cancel" type="button" class="cancel right-magnet"
+                            ng-disabled="resettingPresencesInit"
+                            ng-click="closeResetPresencesInitLightbox()">
+                        <i18n>viescolaire.presences.init.reset.lightbox.cancel</i18n>
+                    </button>
+                </div>
+            </lightbox>
         </article>
         <div ng-include="'/viescolaire/public/templates/viescolaire/param_presence.html'"></div>
     </div>

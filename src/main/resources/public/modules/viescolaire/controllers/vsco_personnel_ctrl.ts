@@ -85,7 +85,8 @@ export let viescolaireController = ng.controller('ViescolaireController', [
         $scope.opened = {
             lightboxCreateMotif: false,
             lightboxCreateItem: false,
-            lightboxDeletePerso: false
+            lightboxDeletePerso: false,
+            lightboxResetPresencesInit: false
         };
         $scope.selected = {
             categories: [],
@@ -185,6 +186,15 @@ export let viescolaireController = ng.controller('ViescolaireController', [
                 && Utils.canResetPresencesInit($scope.structure.id);
         };
 
+        $scope.openResetPresencesInitLightbox = (): void => {
+            $scope.opened.lightboxResetPresencesInit = true;
+        };
+
+        $scope.closeResetPresencesInitLightbox = (): void => {
+            if ($scope.resettingPresencesInit) return;
+            $scope.opened.lightboxResetPresencesInit = false;
+        };
+
         $scope.resetPresencesInit = async (): Promise<void> => {
             $scope.resettingPresencesInit = true;
             const structure = $scope.structure;
@@ -195,6 +205,7 @@ export let viescolaireController = ng.controller('ViescolaireController', [
             } catch (err) {
                 toasts.warning('viescolaire.init.reset.error');
                 $scope.resettingPresencesInit = false;
+                $scope.opened.lightboxResetPresencesInit = false;
                 utils.safeApply($scope);
             }
         };

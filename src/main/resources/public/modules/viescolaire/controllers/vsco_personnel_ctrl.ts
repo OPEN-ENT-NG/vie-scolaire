@@ -15,7 +15,7 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  */
 
-import { idiom as lang, template, ng, moment, _, $ } from 'entcore';
+import { idiom as lang, template, ng, moment, _, $, toasts } from 'entcore';
 import {vieScolaire} from "../models/vsco_personnel_mdl";
 import {Motif} from "../models/personnel/Motif";
 import {Categorie} from "../models/personnel/Categorie";
@@ -26,6 +26,7 @@ import {getFormatedDate} from "../../utils/functions/formatDate";
 import {Periode} from "../models/common/Periode";
 import {TypePeriode} from "../models/common/TypePeriode";
 import {Utils} from "../utils/Utils";
+import {presencesInitializationService} from "../services/PresencesInitializationService";
 
 declare let window: any;
 
@@ -174,6 +175,37 @@ export let viescolaireController = ng.controller('ViescolaireController', [
                 return ($location.search())[key];
             } else {
                 return null;
+            }
+        };
+
+        $scope.resettingPresencesInit = false;
+
+        const canResetByStructure: { [structureId: string]: boolean } = {};
+
+        $scope.canResetPresencesInit = (structure): boolean => {
+            if (!structure || !structure.isActived || !structure.isActived.presence) return false;
+            if (!(structure.id in canResetByStructure)) {
+                canResetByStructure[structure.id] = false;
+                if (Utils.canResetPresencesInit(structure.id)) {
+                    presencesInitializationService.canReset(structure.id).then((canReset: boolean) => {
+                        canResetByStructure[structure.id] = canReset;
+                        utils.safeApply($scope);
+                    });
+                }
+            }
+            return canResetByStructure[structure.id];
+        };
+
+        $scope.resetPresencesInit = async (structure): Promise<void> => {
+            $scope.resettingPresencesInit = true;
+            try {
+                await presencesInitializationService.reset(structure.id);
+                await presencesInitializationService.selectPresencesStructure(structure);
+                window.location.href = '/presences';
+            } catch (err) {
+                toasts.warning('viescolaire.init.reset.error');
+                $scope.resettingPresencesInit = false;
+                utils.safeApply($scope);
             }
         };
 

@@ -106,9 +106,9 @@
             </div>
             <button id="presences-reset-init" type="button" class="btn btn-danger red"
                     style="margin-left: auto;"
-                    ng-if="canResetPresencesInit()"
+                    ng-if="canResetPresencesInit(structure)"
                     ng-disabled="resettingPresencesInit"
-                    ng-click="resetPresencesInit()">
+                    ng-click="resetPresencesInit(structure)">
                 <i18n>viescolaire.presences.init.reset.button</i18n>
             </button>
         </article>

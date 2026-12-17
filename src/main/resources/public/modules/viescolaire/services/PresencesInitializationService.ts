@@ -8,6 +8,15 @@ export const presencesInitializationService = {
         await http.delete(`/viescolaire/structures/${structureId}/initialization`);
     },
 
+    async canReset(structureId: string): Promise<boolean> {
+        try {
+            await http.get(`/viescolaire/structures/${structureId}/initialization/reset/right`);
+            return true;
+        } catch (err) {
+            return false;
+        }
+    },
+
     async selectPresencesStructure(structure: { id: string, name: string }): Promise<void> {
         if (!Me.preferences[PRESENCES_STRUCTURE_PREFERENCE]) {
             await Me.savePreference(PRESENCES_STRUCTURE_PREFERENCE);

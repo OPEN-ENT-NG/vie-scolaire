@@ -6,23 +6,17 @@
 
 # Présentation du module
 
-L'application Vie Scolaire implémente des fonctionnalités de gestion des devoirs et de visualisation des résultats des élèves.
+L'application Vie Scolaire est le socle commun des modules de vie scolaire (Compétences, Présences, Emploi du temps, Cahier de textes, Massmailing, Incidents). Elle porte le paramétrage partagé et l'activation de ces services par établissement.
 
-#### Evaluation
+Elle gère notamment (voir `src/main/java/fr/openent/viescolaire/controller/`) :
 
-* Création de devoirs, évaluation possible de compétences, évaluation numérique ou non.
-* Edition de devoirs.
-* Ajout de notes et d'appréciations.
-* Visualisation des devoirs numériques non-notés ou partiellement notés, avec pourcentage de complétion.
-* Mise à jour en temps réel des notes minimum, maximum et de la moyenne lors de la notation d'un devoir.
-* Gestion des remplacements.
+* les périodes et l'année scolaire, les créneaux horaires ;
+* les matières et sous-matières, les services d'enseignement et la co-intervention ;
+* les classes, groupes d'enseignement et regroupements, les élèves (trombinoscope, mémento) ;
+* l'activation des services par établissement et l'initialisation de l'établissement ;
+* l'import CSV.
 
-#### Resultat
-
-* Compte-rendus des évaluations de compétences.
-* Historique des évaluations de compétences.
-* Bilan de fin de cycle, export vers pdf.
-* Releve de notes
+Les fonctionnalités d'évaluation (devoirs, compétences, relevés de notes, bilans de fin de cycle) sont dans le module Compétences.
 
 ## Construction
 ```
@@ -50,7 +44,8 @@ Le build tourne dans Docker (front pnpm + gulp + sass, puis backend Maven).
         "presences": false,
         "edt": false,
         "diary": false,
-        "massmailing": false
+        "massmailing": false,
+        "incidents": false
     },
     "initDefaultSubject": "ÉCOLE"
   }

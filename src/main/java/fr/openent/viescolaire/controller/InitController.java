@@ -97,6 +97,14 @@ public class InitController extends ControllerHelper {
 
     }
 
+    @Get("/structures/:structureId/initialization/reset/right")
+    @ApiDoc("Check if user can reset structure initialization")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(ResetInitRight.class)
+    public void canResetInitialization(HttpServerRequest request) {
+        renderJson(request, new JsonObject().put(Field.SUCCESS, Field.OK));
+    }
+
     @Delete("/structures/:structureId/initialization")
     @ApiDoc("Reset structure initialization (director / ADML)")
     @SecuredAction(value = "", type = ActionType.RESOURCE)

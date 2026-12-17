@@ -24,4 +24,8 @@ public class FakeRight extends ControllerHelper {
     @SecuredAction(Viescolaire.VIESCOLAIRE_1D)
     public void viescolaire1d(HttpServerRequest request) {notImplemented(request);}
 
+    @Get("/rights/presences/init/reset")
+    @SecuredAction(Viescolaire.PRESENCES_INIT_RESET)
+    public void presencesInitReset(HttpServerRequest request) {notImplemented(request);}
+
 }

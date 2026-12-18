@@ -149,6 +149,7 @@ public class Field<id_groupes> {
     public static final String VALUES = "values";
     public static final String STATEMENT = "statement";
     public static final String ACTION = "action";
+    public static final String ACTIONS = "actions";
     public static final String PREPARED = "prepared";
     public static final String IDSAUDIENCE = "idsAudience";
     public static final String IDGROUP = "idGroupe";

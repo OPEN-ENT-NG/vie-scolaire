@@ -4,6 +4,7 @@
  *   Browser ──▶ http://localhost:3000/viescolaire
  *                 │
  *                 ├─ /viescolaire/public/**  → local disk (dist/, js/, css/, template/, templates/, img/)
+ *                 ├─ /viescolaire/i18n       → local src/main/resources/i18n/<lang>.json
  *                 └─ everything else         → proxied to the recette (page, ng-app.js, theme,
  *                                               i18n, API, other modules) with the .env session
  *
@@ -188,6 +189,29 @@ if (!hasLocalCss()) {
     );
 }
 
+// Dev-only mock (same idea as entcore/admin proxy-mocks/local-i18n-fr.mock.js): serve the module i18n from the
+// local src/main/resources/i18n/*.json instead of the recette, so new keys show up before being deployed.
+// The language follows Accept-Language like the backend (fr by default). Platform/theme overrides merged by the
+// backend are not applied; other modules' i18n (/presences/i18n, /i18n...) still come from the recette.
+const I18N_ROUTE = `${APP_ADDRESS}/i18n`;
+const i18nDir = path.resolve(__dirname, "src/main/resources/i18n");
+const localI18nMock = (req, res, next) => {
+    const pathname = req.url.split("?")[0];
+    if (req.method !== "GET" || pathname !== I18N_ROUTE) return next();
+    const lang = (req.headers["accept-language"] || "").trim().slice(0, 2).toLowerCase();
+    const file = path.join(i18nDir, `${lang}.json`);
+    const localFile = fs.existsSync(file) ? file : path.join(i18nDir, "fr.json");
+    try {
+        const body = fs.readFileSync(localFile, "utf-8");
+        res.writeHead(200, {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"});
+        res.end(body);
+    } catch (e) {
+        console.error("Lecture du fichier i18n local impossible :", e.message);
+        res.writeHead(500, {"Content-Type": "application/json; charset=utf-8"});
+        res.end(JSON.stringify({error: "Failed to read local i18n file"}));
+    }
+};
+
 // Added to the proxied page <head>. browser-sync runs in snippet mode (no server/proxy option): without this
 // manual injection of its client, `files` would never have a client to send reload orders to.
 function buildInjection() {
@@ -218,6 +242,7 @@ browserSync.init(
             },
         ],
         middleware: [
+            localI18nMock,
             // Catch-all: everything not served locally goes to the recette
             (req, res) => proxy.web(req, res),
         ],
@@ -228,6 +253,7 @@ browserSync.init(
             "src/main/resources/public/template/**/*.html",
             "src/main/resources/public/templates/**/*.html",
             "src/main/resources/public/css/*.css",
+            "src/main/resources/i18n/*.json",
         ],
         watchEvents: ["change", "add"],
         reloadDebounce: 500,

@@ -106,7 +106,7 @@
             </div>
             <button id="presences-reset-init" type="button" class="btn btn-danger red"
                     style="margin-left: auto;"
-                    ng-if="canResetPresencesInit()"
+                    ng-if="canResetPresencesInit(structure)"
                     ng-disabled="resettingPresencesInit"
                     ng-click="openResetPresencesInitLightbox()">
                 <i18n>viescolaire.presences.init.reset.button</i18n>
@@ -126,7 +126,7 @@
                 <div class="row">
                     <button id="presences-reset-init-confirm" type="button" class="btn btn-danger red right-magnet"
                             ng-disabled="resettingPresencesInit"
-                            ng-click="resetPresencesInit()">
+                            ng-click="resetPresencesInit(structure)">
                         <i18n>viescolaire.presences.init.reset.lightbox.confirm</i18n>
                     </button>
                     <button id="presences-reset-init-cancel" type="button" class="cancel right-magnet"

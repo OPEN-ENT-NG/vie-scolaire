@@ -182,9 +182,20 @@ export let viescolaireController = ng.controller('ViescolaireController', [
 
         $scope.resettingPresencesInit = false;
 
-        $scope.canResetPresencesInit = (): boolean => {
-            return !!$scope.structure && $scope.structure.isActived && $scope.structure.isActived.presence
-                && Utils.canResetPresencesInit($scope.structure.id);
+        const canResetByStructure: { [structureId: string]: boolean } = {};
+
+        $scope.canResetPresencesInit = (structure): boolean => {
+            if (!structure || !structure.isActived || !structure.isActived.presence) return false;
+            if (!(structure.id in canResetByStructure)) {
+                canResetByStructure[structure.id] = false;
+                if (Utils.canResetPresencesInit(structure.id)) {
+                    presencesInitializationService.canReset(structure.id).then((canReset: boolean) => {
+                        canResetByStructure[structure.id] = canReset;
+                        utils.safeApply($scope);
+                    });
+                }
+            }
+            return canResetByStructure[structure.id];
         };
 
         $scope.openResetPresencesInitLightbox = (): void => {
@@ -196,9 +207,8 @@ export let viescolaireController = ng.controller('ViescolaireController', [
             $scope.opened.lightboxResetPresencesInit = false;
         };
 
-        $scope.resetPresencesInit = async (): Promise<void> => {
+        $scope.resetPresencesInit = async (structure): Promise<void> => {
             $scope.resettingPresencesInit = true;
-            const structure = $scope.structure;
             try {
                 await presencesInitializationService.reset(structure.id);
                 await presencesInitializationService.selectPresencesStructure(structure);

@@ -23,6 +23,9 @@ Les fonctionnalités d'évaluation (devoirs, compétences, relevés de notes, bi
 ./build.sh init clean install
 ```
 
+Le front se construit sous **Node 24** (image `opendigitaleducation/node:24-alpine-pnpm`, cf. `docker-compose.yml`).
+En local, `nvm use` sélectionne la version déclarée dans `.nvmrc`.
+
 ## Développement local (watcher + proxy vers une recette)
 
 Permet de développer le front TypeScript/AngularJS sans installer le backend en local : le bundle est reconstruit
@@ -30,7 +33,7 @@ Permet de développer le front TypeScript/AngularJS sans installer le backend en
 thème, i18n, API, autres modules) est proxyfié vers une recette distante avec la session de l'utilisateur connecté.
 Le navigateur se recharge automatiquement à chaque modification d'un `.ts` ou d'un template.
 
-1. `pnpm install`
+1. `nvm use` puis `pnpm install`
 2. `cp .env.template .env` (une seule fois — rend le module détectable par `dev-auth-fetcher`)
 3. `dev-auth-fetcher connect` (`--watch` pour maintenir la session) — ou le skill Claude `auth-user-frontend` —
    pour remplir le `.env`

@@ -5,7 +5,7 @@ stages:
 # npm install & compile using gulp
 buildNode:
   stage: build
-  image: opendigitaleducation/node
+  image: opendigitaleducation/node:24-alpine-pnpm
   script:
     - npm install
     - node_modules/gulp/bin/gulp.js build
@@ -30,7 +30,7 @@ buildGradle:
 # test node
 testNode:
   stage: test
-  image: opendigitaleducation/node
+  image: opendigitaleducation/node:24-alpine-pnpm
   cache:
     key: $CI_COMMIT_REF_SLUG-$CI_PROJECT_DIR
     paths:

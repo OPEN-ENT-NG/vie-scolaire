@@ -5,10 +5,10 @@
   "dependencies": {
     "angular-chart.js": "^1.1.1",
     "core-js": "2.4.1",
-    "entcore": "dev",
+    "entcore": "npm:@edifice.io/infra-front@dev",
     "toolkit": "git+https://git@github.com/entcore/toolkit.git#1.0",
     "ts-loader": "^3.3.0",
-    "entcore-toolkit": "dev"
+    "entcore-toolkit": "npm:@edifice.io/toolkit@dev"
   },
   "scripts": {
     "coverage": "./node_modules/.bin/jest --config jest.config.js --coverage",
@@ -59,7 +59,7 @@
     "webpack": "^1.13.1",
     "webpack-stream": "3.2.0",
     "merge-stream": "2.0.0",
-    "sass": "^1.49.9",
-    "entcore-css-lib": "npm:ode-csslib@develop"
+    "sass": "1.99.0",
+    "entcore-css-lib": "npm:@edifice.io/csslib@develop"
   }
 }

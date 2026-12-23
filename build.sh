@@ -24,15 +24,15 @@ clean () {
   docker compose run --rm maven mvn $MVN_OPTS clean
 }
 
-# pnpm-lock.yaml is git-ignored and the Jenkins workspace is shared between branches:
-# remove it so each build resolves package.json (e.g. the pinned sass) instead of another branch's lockfile.
+# The Jenkins workspace is shared between branches: node_modules and the git-ignored pnpm-lock.yaml
+# left by another branch (e.g. staging-orga on Node 24) would be reused, so start from package.json.
 buildNode () {
   case `uname -s` in
     MINGW*)
-      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js build  && pnpm run build:sass"
+      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js build  && pnpm run build:sass"
       ;;
     *)
-      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js build  && pnpm run build:sass"
+      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js build  && pnpm run build:sass"
   esac
 }
 
@@ -41,7 +41,7 @@ install() {
 }
 
 buildGulp() {
-    docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js build"
+    docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js build"
 }
 
 buildCss() {
@@ -69,10 +69,10 @@ testNode () {
   rm -rf */build
   case `uname -s` in
     MINGW*)
-      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache &&  npm test"
+      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache &&  npm test"
       ;;
     *)
-      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache && npm test"
+      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache && npm test"
   esac
 }
 
@@ -81,10 +81,10 @@ testNodeDev () {
   rm -rf */build
   case `uname -s` in
     MINGW*)
-      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache &&  npm run test:dev"
+      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache &&  npm run test:dev"
       ;;
     *)
-      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -f pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache && npm run test:dev"
+      docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "rm -rf node_modules pnpm-lock.yaml && pnpm install && node_modules/gulp/bin/gulp.js drop-cache && npm run test:dev"
   esac
 }
 

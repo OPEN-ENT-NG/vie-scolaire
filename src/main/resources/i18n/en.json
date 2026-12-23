@@ -27,5 +27,6 @@
   "viescolaire.time.grid.lunch": "Midday",
   "viescolaire.time.grid.morning.prefix": "M",
   "viescolaire.time.grid.afternoon.prefix": "A",
-  "viescolaire.default.subject.name": "SCHOOL"
+  "viescolaire.default.subject.name": "SCHOOL",
+  "viescolaire.presences.init.reset": "Reset Presences initialization"
 }
